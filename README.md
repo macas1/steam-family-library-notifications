@@ -6,6 +6,7 @@ It does this with no web scraping and without requiring Steam login credentials 
 
 TODO: fix failures so it actually raises all errors for monitoring
 TODO: Can we do more calls in bulk with the new api?
+TODO: Still prints "Info: Updating local data" when no changes. Is this for last seen? should I do this?
 ---
 
 ## 📥 Installation

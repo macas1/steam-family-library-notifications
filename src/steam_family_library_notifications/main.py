@@ -5,6 +5,7 @@ from pathlib import Path
 from structs import PublishState
 from traceback import print_exception
 from config import *
+from project import USER_DATA_DIR
 
 def main():
     # Config validation
@@ -18,7 +19,7 @@ def main():
             print("Error: steam_web_api_key is not set for DISCORD_WEBHOOKS[{index}]")     
 
         # Collect data
-        user_csvs_exists = all_filenames_exist("user_data", hook.user_ids)
+        user_csvs_exists = all_filenames_exist(USER_DATA_DIR, hook.user_ids) # move this out of main
         try:
             user_data: SteamUserData = DataManager.get_user_owned_apps(
                 [key for key in (hook.steam_web_api_key, hook.steam_web_api_key_2) if key], 
