@@ -4,7 +4,6 @@ from colorthief import ColorThief
 from io import BytesIO
 from repositories import SteamPicsManager, SteamApi
 
-# TODO: use data manager???
 class WebhookPublisher:    
     """Static class for publishing SteamUserData via a discord webhook"""
     _MAX_EMBEDS = 10

@@ -35,9 +35,9 @@ class DataManager:
             for appid, row in new_app_data.items():
                 # User data
                 steam_user_apps[appid] = SteamUserAppData(
-                    date_first_seen=row[UserHistory.CSV_HEADER_DATE_FIRST_SEEN], #TODO make getter
-                    date_last_seen=row[UserHistory.CSV_HEADER_DATE_LAST_SEEN], #TODO make getter
-                    date_last_removed=row[UserHistory.CSV_HEADER_DATE_LAST_REMOVED], #TODO make getter
+                    date_first_seen=row[UserHistory.CSV_HEADER_DATE_FIRST_SEEN],
+                    date_last_seen=row[UserHistory.CSV_HEADER_DATE_LAST_SEEN],
+                    date_last_removed=row[UserHistory.CSV_HEADER_DATE_LAST_REMOVED],
                     playtime=current_games[appid]["playtime"] if appid in current_games else None,
                     time_last_played=current_games[appid]["time_last_played"] if appid in current_games else None
                 )

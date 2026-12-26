@@ -39,7 +39,7 @@ class UserHistory:
         return games_data
 
     @staticmethod
-    def get_updated_record(user_data: list[dict], new_ids: set, removed_ids: set) -> list[dict]: #TODO: just update data? It's a different structure
+    def get_updated_record(user_data: list[dict], new_ids: set, removed_ids: set) -> list[dict]:
         """ Writes user game data to record what has been observed. Returns new observation data. """
         today = date.today().isoformat()
 
