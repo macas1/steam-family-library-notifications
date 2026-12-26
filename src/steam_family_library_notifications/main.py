@@ -26,7 +26,7 @@ def main():
                 hook.user_ids
             )
         except Exception as e:
-            print("Error: DISCORD_WEBHOOKS[{index}] failed to get user apps")
+            print(f"Error: DISCORD_WEBHOOKS[{index}] failed to get user apps")
             print_exception(e)
             continue
 

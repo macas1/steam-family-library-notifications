@@ -6,6 +6,7 @@ from typing import Any
 
 import vdf
 from pysteam import SteamClient
+from pysteam.content.pics import parse_app_vdf
 
 
 class SteamPicsManager:
@@ -183,7 +184,7 @@ class SteamPicsManager:
                 if app_info is None:
                     continue
 
-                app_info = SteamPicsManager._parse_app_info(app_info)
+                app_info = parse_app_vdf(app_info)
 
                 SteamPicsManager._cache[app_id] = app_info
                 result[app_id] = app_info
@@ -235,23 +236,3 @@ class SteamPicsManager:
         SteamPicsManager._client_context = None
 
         await context.__aexit__(None, None, None)
-
-    # --------------------------------------------------
-    # Metadata parsing
-    # --------------------------------------------------
-
-    @staticmethod
-    def _parse_app_info(app_info: Any) -> dict[str, Any]:
-        if isinstance(app_info, bytes):
-            app_info = app_info.decode("utf-8")
-
-        if isinstance(app_info, str):
-            app_info = app_info.rstrip("\x00")
-            app_info = vdf.loads(app_info)
-
-        if not isinstance(app_info, Mapping):
-            raise TypeError(
-                f"Unexpected PICS metadata type: {type(app_info).__name__}"
-            )
-
-        return dict(app_info.get("appinfo", app_info))
