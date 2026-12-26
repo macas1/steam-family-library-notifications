@@ -1,7 +1,7 @@
 
 
 from structs import SteamUserAppData, SteamAppData, SteamUserApps, SteamUserData, SteamUser
-from repositories import SteamApi, UserHistoryManager, SteamPicsManager
+from repositories import SteamApi, UserHistory, SteamPicsManager
 
 class DataManager:
     """Static utility class for interacting with the Steam API."""    
@@ -18,27 +18,26 @@ class DataManager:
             current_games = DataManager._get_current_games(api_keys, user_id)
             
             # Get games list stored last run
-            user_history = UserHistoryManager(user_id)
-            user_history.read_from_file()
+            user_historic_data = UserHistory.read_from_file(user_id)
 
             # Get differences
             current_ids = {game_id for game_id in current_games}
-            previous_ids = user_history.get_ids()
+            previous_ids = UserHistory.get_ids(user_historic_data)
 
             added_ids = current_ids - previous_ids
             removed_ids = previous_ids - current_ids
 
             # Get new csv data from old data and current games
-            new_app_data = user_history.get_updated_record(added_ids, removed_ids)
+            new_app_data = UserHistory.get_updated_record(user_historic_data, added_ids, removed_ids)
             
             # Group relevant data from above sources
             steam_user_apps = {}
             for appid, row in new_app_data.items():
                 # User data
                 steam_user_apps[appid] = SteamUserAppData(
-                    date_first_seen=row[UserHistoryManager._CSV_HEADER_DATE_FIRST_SEEN], #TODO make getter
-                    date_last_seen=row[UserHistoryManager._CSV_HEADER_DATE_LAST_SEEN], #TODO make getter
-                    date_last_removed=row[UserHistoryManager._CSV_HEADER_DATE_LAST_REMOVED], #TODO make getter
+                    date_first_seen=row[UserHistory.CSV_HEADER_DATE_FIRST_SEEN], #TODO make getter
+                    date_last_seen=row[UserHistory.CSV_HEADER_DATE_LAST_SEEN], #TODO make getter
+                    date_last_removed=row[UserHistory.CSV_HEADER_DATE_LAST_REMOVED], #TODO make getter
                     playtime=current_games[appid]["playtime"] if appid in current_games else None,
                     time_last_played=current_games[appid]["time_last_played"] if appid in current_games else None
                 )

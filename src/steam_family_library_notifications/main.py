@@ -1,6 +1,6 @@
 from data_manager import DataManager, SteamUserData
 from webhook_publisher import WebhookPublisher
-from repositories import UserHistoryManager
+from repositories import UserHistory
 from pathlib import Path
 from structs import PublishState
 from traceback import print_exception
@@ -71,7 +71,7 @@ def main():
         # If everything ran correctly, update locally stored data
         if publish_state != PublishState("FAILED"):
             print(f"Info: Updating local data")
-            UserHistoryManager.write_steam_user_data_to_file(user_data)
+            UserHistory.write_steam_user_data_to_file(user_data)
 
         # Spacer between individual webhook logs
         print()
