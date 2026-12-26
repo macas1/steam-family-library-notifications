@@ -1,6 +1,6 @@
 import requests, colorsys
 from structs import AppEmbeddableInfo, SteamUserData, SteamAppData
-from steamApi import SteamApi
+from steamApi import DataManager
 from colorthief import ColorThief
 from io import BytesIO
 
@@ -46,7 +46,7 @@ class WebhookPublisher:
             return {}
 
         # Get cli results for apps in bulk
-        cli_data_results = SteamApi.get_app_details_cli([app_id for app_id in app_data])
+        cli_data_results = DataManager.get_app_details_cli([app_id for app_id in app_data])
         
         # Get which users already own the app
         for app_id, app in app_data.items():
@@ -61,13 +61,13 @@ class WebhookPublisher:
         mentioned_users = set()
         for _, app in app_data.items():
             mentioned_users = mentioned_users | set(app["added"]) | set(app["removed"]) | set(app["owned"])
-        user_info = SteamApi.get_user_info(steam_web_api_key, list(mentioned_users))
+        user_info = DataManager.get_user_info(steam_web_api_key, list(mentioned_users))
 
         # For each app
         output = []
         for app_id, app in app_data.items():
             # Get non-bulk user data
-            app_web_data = SteamApi.get_app_details_web(app_id)
+            app_web_data = DataManager.get_app_details_web(app_id)
 
             # Add to output
             output.append(AppEmbeddableInfo(

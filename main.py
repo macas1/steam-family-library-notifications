@@ -1,4 +1,4 @@
-from steamApi import SteamApi, SteamUserData
+from steamApi import DataManager, SteamUserData
 from webhookPublisher import WebhookPublisher
 from pathlib import Path
 from structs import PublishState
@@ -19,7 +19,7 @@ def main():
         # Collect data
         user_csvs_exists = all_filenames_exist("user_data", hook.user_ids)
         try:
-            user_data: SteamUserData = SteamApi.get_user_owned_apps(
+            user_data: SteamUserData = DataManager.get_user_owned_apps(
                 [key for key in (hook.steam_web_api_key, hook.steam_web_api_key_2) if key], 
                 hook.user_ids
             )
@@ -69,7 +69,7 @@ def main():
         # If everything ran correctly, update locally stored data
         if publish_state != PublishState("FAILED"):
             print(f"Info: Updating local data")
-            SteamApi.update_stored_user_data(user_data)
+            DataManager.update_stored_user_data(user_data)
 
         # Spacer between individual webhook logs
         print()
