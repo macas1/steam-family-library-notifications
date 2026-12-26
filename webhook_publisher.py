@@ -1,6 +1,6 @@
 import requests, colorsys
 from structs import AppEmbeddableInfo, SteamUserData, SteamAppData
-from steamApi import DataManager
+from data_manager import DataManager
 from colorthief import ColorThief
 from io import BytesIO
 

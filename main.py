@@ -1,5 +1,5 @@
-from steamApi import DataManager, SteamUserData
-from webhookPublisher import WebhookPublisher
+from data_manager import DataManager, SteamUserData
+from webhook_publisher import WebhookPublisher
 from pathlib import Path
 from structs import PublishState
 from traceback import print_exception
