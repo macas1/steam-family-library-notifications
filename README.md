@@ -4,6 +4,8 @@ A Python tool that monitors Steam library changes for a group of users in a Stea
 
 It does this with no web scraping and without requiring Steam login credentials or tokens.
 
+TODO: fix failures so it actually raises all errors for monitoring
+TODO: Can we do more calls in bulk with the new api?
 ---
 
 ## 📥 Installation

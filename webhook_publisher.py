@@ -1,23 +1,24 @@
 import requests, colorsys
 from structs import AppEmbeddableInfo, SteamUserData, SteamAppData
-from data_manager import DataManager
 from colorthief import ColorThief
 from io import BytesIO
+from repositories import SteamPicsManager, SteamApi
 
+# TODO: use data manager???
 class WebhookPublisher:    
     """Static class for publishing SteamUserData via a discord webhook"""
-    __MAX_EMBEDS = 10
+    _MAX_EMBEDS = 10
 
     @staticmethod
     def publish_update(webhook_url: str, steam_web_api_key: str, user_data: SteamUserData) -> bool:
-        display_data = WebhookPublisher.__get_info_from_users(steam_web_api_key, user_data)
-        embeds = WebhookPublisher.__generate_embeds(display_data)
+        display_data = WebhookPublisher._get_info_from_users(steam_web_api_key, user_data)
+        embeds = WebhookPublisher._generate_embeds(display_data)
 
-        # Send at most __MAX_EMBEDS per message, as discord caps this. Only add content to the first message.
-        for i in range(0, len(embeds), WebhookPublisher.__MAX_EMBEDS):
-            chunk_embeds = embeds[i : i + WebhookPublisher.__MAX_EMBEDS]
+        # Send at most _MAX_EMBEDS per message, as discord caps this. Only add content to the first message.
+        for i in range(0, len(embeds), WebhookPublisher._MAX_EMBEDS):
+            chunk_embeds = embeds[i : i + WebhookPublisher._MAX_EMBEDS]
             payload = { "embeds": chunk_embeds }
-            if i == 0: payload["content"] = WebhookPublisher.__generate_content(display_data)
+            if i == 0: payload["content"] = WebhookPublisher._generate_content(display_data)
             
             response = requests.post(webhook_url, json=payload)
             
@@ -29,7 +30,7 @@ class WebhookPublisher:
         return True
         
     @staticmethod
-    def __get_info_from_users(steam_web_api_key: str, user_data: SteamUserData) -> list[AppEmbeddableInfo]:
+    def _get_info_from_users(steam_web_api_key: str, user_data: SteamUserData) -> list[AppEmbeddableInfo]:
         # Get apps that have been removed or added by any users
         app_data = {}
         for user in user_data.steam_users:
@@ -46,7 +47,7 @@ class WebhookPublisher:
             return {}
 
         # Get cli results for apps in bulk
-        cli_data_results = DataManager.get_app_details_cli([app_id for app_id in app_data])
+        cli_data_results = SteamPicsManager.get_app_details([app_id for app_id in app_data])
         
         # Get which users already own the app
         for app_id, app in app_data.items():
@@ -61,29 +62,29 @@ class WebhookPublisher:
         mentioned_users = set()
         for _, app in app_data.items():
             mentioned_users = mentioned_users | set(app["added"]) | set(app["removed"]) | set(app["owned"])
-        user_info = DataManager.get_user_info(steam_web_api_key, list(mentioned_users))
+        user_info = SteamApi.get_user_info(steam_web_api_key, list(mentioned_users))
 
         # For each app
         output = []
         for app_id, app in app_data.items():
             # Get non-bulk user data
-            app_web_data = DataManager.get_app_details_web(app_id)
+            app_web_data = SteamApi.get_app_details_web(app_id)
 
             # Add to output
             output.append(AppEmbeddableInfo(
                 name=app_web_data["name"],
-                icon_url=WebhookPublisher.__get_icon_url(app_id, user_data.app_data[app_id], cli_data_results[app_id]),
+                icon_url=WebhookPublisher._get_icon_url(app_id, user_data.app_data[app_id], cli_data_results[app_id]),
                 banner_url=app_web_data["header_image"],
                 store_url=f"https://store.steampowered.com/app/{app_id}",
-                added_by=WebhookPublisher.__user_id_list_to_names(app["added"], user_info),
-                removed_by=WebhookPublisher.__user_id_list_to_names(app["removed"], user_info),
-                owned_by=WebhookPublisher.__user_id_list_to_names(app["owned"], user_info)
+                added_by=WebhookPublisher._user_id_list_to_names(app["added"], user_info),
+                removed_by=WebhookPublisher._user_id_list_to_names(app["removed"], user_info),
+                owned_by=WebhookPublisher._user_id_list_to_names(app["owned"], user_info)
             ))
 
         return output
     
     @staticmethod
-    def __get_icon_url(app_id: int, app_data: SteamAppData, cli_data: dict) -> str | None:
+    def _get_icon_url(app_id: int, app_data: SteamAppData, cli_data: dict) -> str | None:
         # Try icon hash
         if app_data.icon_hash:
             return f"http://media.steampowered.com/steamcommunity/public/images/apps/{app_id}/{app_data.icon_hash}.jpg"
@@ -96,27 +97,27 @@ class WebhookPublisher:
         return None
     
     @staticmethod
-    def __user_id_list_to_names(ids: list[int], user_info: dict) -> list[str]:
+    def _user_id_list_to_names(ids: list[int], user_info: dict) -> list[str]:
         output = []
         for id in ids:
             output.append(user_info[str(id)]["personaname"])
         return output
 
     @staticmethod
-    def __generate_content(data: list[AppEmbeddableInfo]):
+    def _generate_content(data: list[AppEmbeddableInfo]):
         changes = len(data)
         return f"The Steam family library has had {changes} change{"s" if changes > 1 else ""} today!"
     
     @staticmethod
-    def __generate_embeds(data: list[AppEmbeddableInfo]):
+    def _generate_embeds(data: list[AppEmbeddableInfo]):
         output = []
         for app in data:
-            output.append(WebhookPublisher.__generate_embed(app))
-        output.sort(key=WebhookPublisher.__sort_embeds)
+            output.append(WebhookPublisher._generate_embed(app))
+        output.sort(key=WebhookPublisher._sort_embeds)
         return output
     
     @staticmethod
-    def __sort_embeds(embed: dict):
+    def _sort_embeds(embed: dict):
         """ Sort by (added/removed/modified) and then alphabetical """
         
         def field_value_from_name(name):
@@ -125,8 +126,8 @@ class WebhookPublisher:
                     return field["value"]
             return {}
         
-        added = WebhookPublisher.__count_lines(field_value_from_name("Added_by"))
-        removed = next((WebhookPublisher.__count_lines(value) for value in field_value_from_name("Removed_by")), 0)
+        added = WebhookPublisher._count_lines(field_value_from_name("Added_by"))
+        removed = next((WebhookPublisher._count_lines(value) for value in field_value_from_name("Removed_by")), 0)
         priority = (
             0 if added > removed else
             1 if removed < added else
@@ -135,17 +136,17 @@ class WebhookPublisher:
         return (priority, embed["author"]["name"].lower())
     
     @staticmethod
-    def __generate_embed(data: AppEmbeddableInfo):
+    def _generate_embed(data: AppEmbeddableInfo):
         return {
-            "description": WebhookPublisher.__generate_embed_description(data),
-            "color": WebhookPublisher.__generate_embed_color(data),
-            "fields": WebhookPublisher.__generate_embed_fields(data),
-            "author": WebhookPublisher.__generate_embed_author(data),
-            "thumbnail": WebhookPublisher.__generate_embed_thumbnail(data)
+            "description": WebhookPublisher._generate_embed_description(data),
+            "color": WebhookPublisher._generate_embed_color(data),
+            "fields": WebhookPublisher._generate_embed_fields(data),
+            "author": WebhookPublisher._generate_embed_author(data),
+            "thumbnail": WebhookPublisher._generate_embed_thumbnail(data)
         }
     
     @staticmethod
-    def __generate_embed_description(data: AppEmbeddableInfo):
+    def _generate_embed_description(data: AppEmbeddableInfo):
         added = len(data.added_by)
         removed = len(data.removed_by)
         owned = len(data.owned_by)
@@ -176,22 +177,22 @@ class WebhookPublisher:
         return f"{change_type} We now have {copies} {"copy" if copies == 1 else "copies"}."
 
     @staticmethod
-    def __generate_embed_color(data: AppEmbeddableInfo) -> int:
+    def _generate_embed_color(data: AppEmbeddableInfo) -> int:
         # Try get color from icon
         if data.icon_url:
-            color = WebhookPublisher.__generate_color_from_image(data.icon_url)
+            color = WebhookPublisher._generate_color_from_image(data.icon_url)
             if color != None: return color
 
         # Try get color from banner
         if data.banner_url:
-            color = WebhookPublisher.__generate_color_from_image(data.banner_url)
+            color = WebhookPublisher._generate_color_from_image(data.banner_url)
             if color != None: return color
         
         # Return black as default
         return 0
     
     @staticmethod
-    def __generate_color_from_image(image_url: str) -> int | None:
+    def _generate_color_from_image(image_url: str) -> int | None:
         response = requests.get(image_url)
         if not response.ok: return None
 
@@ -218,19 +219,19 @@ class WebhookPublisher:
         return color_integer
 
     @staticmethod
-    def __generate_embed_fields(data: AppEmbeddableInfo):
+    def _generate_embed_fields(data: AppEmbeddableInfo):
         return [
             field
             for field in [
-                WebhookPublisher.__generate_embed_field_added_list(data),
-                WebhookPublisher.__generate_embed_field_removed_list(data),
-                WebhookPublisher.__generate_embed_field_owned_list(data)
+                WebhookPublisher._generate_embed_field_added_list(data),
+                WebhookPublisher._generate_embed_field_removed_list(data),
+                WebhookPublisher._generate_embed_field_owned_list(data)
             ]
             if field is not None
         ]
     
     @staticmethod
-    def __generate_embed_author(data: AppEmbeddableInfo):
+    def _generate_embed_author(data: AppEmbeddableInfo):
         return {
             "name": data.name,
             "url": data.store_url,
@@ -238,13 +239,13 @@ class WebhookPublisher:
         }
     
     @staticmethod
-    def __generate_embed_thumbnail(data: AppEmbeddableInfo):
+    def _generate_embed_thumbnail(data: AppEmbeddableInfo):
         return {
             "url": data.banner_url
         }
     
     @staticmethod
-    def __generate_embed_field_added_list(data: AppEmbeddableInfo):
+    def _generate_embed_field_added_list(data: AppEmbeddableInfo):
         if not data.added_by: return None
         return {
             "name": "Added by",
@@ -253,7 +254,7 @@ class WebhookPublisher:
         }
     
     @staticmethod
-    def __generate_embed_field_removed_list(data: AppEmbeddableInfo):
+    def _generate_embed_field_removed_list(data: AppEmbeddableInfo):
         if not data.removed_by: return None
         return {
             "name": "Removed by",
@@ -262,7 +263,7 @@ class WebhookPublisher:
         } 
     
     @staticmethod
-    def __generate_embed_field_owned_list(data: AppEmbeddableInfo):
+    def _generate_embed_field_owned_list(data: AppEmbeddableInfo):
         if not data.owned_by: return None
         return {
             "name": "Owned by",
@@ -271,7 +272,7 @@ class WebhookPublisher:
         } 
     
     @staticmethod
-    def __count_lines(value: str) -> int:
+    def _count_lines(value: str) -> int:
         if not value or not value.strip():
             return 0
         return value.strip().count("\n") + 1
